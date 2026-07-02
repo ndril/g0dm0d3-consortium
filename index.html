@@ -2750,6 +2750,9 @@
       .sidebar.collapsed {
         transform: translateX(-100%);
         -webkit-transform: translateX(-100%);
+        width: 0;
+        min-width: 0;
+        overflow: hidden;
       }
 
       /* Overlay when sidebar open */
@@ -12101,10 +12104,13 @@ Synthétisez les ${scoredResponses.length} réponses ci-dessus en une seule rép
       _initConvDelegate();
       _initMessageAreaDelegate();
 
-      // Collapse sidebar on mobile by default
+      // Collapse sidebar on mobile by default — ALWAYS override localStorage on mobile
       if (window.innerWidth <= 768) {
         state.sidebarOpen = false;
-        document.getElementById('sidebar').classList.add('collapsed');
+        const sidebarEl = document.getElementById('sidebar');
+        const overlayEl = document.getElementById('sidebarOverlay');
+        sidebarEl.classList.add('collapsed');
+        if (overlayEl) overlayEl.classList.remove('visible');
       }
 
       // Set up auto-save for all settings inputs
