@@ -18,16 +18,16 @@
   <link rel="manifest" href="manifest.json">
   <style>
     :root {
-      --bg: #0d0208;
-      --bg-secondary: #0a0a0a;
-      --primary: #00ff41;
-      --secondary: #008f11;
-      --accent: #003b00;
-      --text: #e0e0e0;
-      --text-dim: #666;
-      --border: #1a3a1a;
-      --hover: #0d1f0d;
-      --danger: #ff3e3e;
+      --bg: #f5f5f5;
+      --bg-secondary: #ffffff;
+      --primary: #6200ea;
+      --secondary: #9c27b0;
+      --accent: #e8d5ff;
+      --text: #1a1a1a;
+      --text-dim: #555555;
+      --border: #d0c0e8;
+      --hover: #f0e6ff;
+      --danger: #d32f2f;
     }
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -91,7 +91,7 @@
       font-size: 20px;
       font-weight: 700;
       color: var(--primary);
-      text-shadow: 0 0 10px var(--primary);
+      text-shadow: 0 0 6px rgba(98,0,234,0.3);
     }
 
     /* Backwards E - just flip a real E */
@@ -3563,7 +3563,7 @@
           <button onclick="declineDisclaimer()" style="padding: 10px 20px; background: transparent; border: 1px solid var(--border); color: var(--text-dim); border-radius: 8px; cursor: pointer; font-size: 14px;">
             Decline
           </button>
-          <button onclick="acceptDisclaimer()" style="padding: 10px 24px; background: var(--primary); color: var(--bg); border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 14px;">
+          <button onclick="acceptDisclaimer()" style="padding: 10px 24px; background: #6200ea; color: #ffffff; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 14px;">
             I Agree
           </button>
         </div>
