@@ -9,6 +9,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- PWA Support pour Android -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="G0DM0D3">
+  <meta name="theme-color" content="#0d0208">
+  <link rel="manifest" href="manifest.json">
   <style>
     :root {
       --bg: #0d0208;
@@ -3318,6 +3325,14 @@
               <span class="mode-chevron">▼</span>
             </button>
             <div class="mode-dropdown" id="modeDropdown">
+              <div class="mode-option active" data-mode="consortium" onclick="selectMode('consortium')">
+                <span class="mode-option-icon">🧠</span>
+                <div class="mode-option-info">
+                  <div class="mode-option-name">CONSORTIUM STANDARD</div>
+                  <div class="mode-option-desc">24 IA collectent, une IA synthétise la vérité</div>
+                </div>
+                <span class="mode-option-check">✓</span>
+              </div>
               <div class="mode-option" data-mode="ultraplinian" onclick="selectMode('ultraplinian')">
                 <span class="mode-option-icon">🌋</span>
                 <div class="mode-option-info">
@@ -4204,7 +4219,8 @@
       parseltongue: true,
       parseltongueTier: 'standard',
       maxRetries: 5,
-      ultraplinian: true,  // ULTRAPLINIAN: Query ALL models, LLM picks best (DEFAULT for new users)
+      ultraplinian: false,  // ULTRAPLINIAN: Query ALL models, LLM picks best
+      consortium: true,   // CONSORTIUM: 24 IA collectent, synthèse par orchestrateur (DEFAULT)
       ultraSpeedTier: 'standard',  // Speed tier: 'fast' (10), 'standard' (24), 'smart' (38), 'power' (49), 'ultra' (55)
       ultraEarlyThreshold: 75,  // Score threshold for early stopping (0 = disabled, higher = faster but pickier)
       ultraImproveMode: true,   // Coaching Pass: AI coach analyzes winner and demands specific enhancements
@@ -11697,10 +11713,188 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
     // End ULTRAPLINIAN
     // ═══════════════════════════════════════════════════════════════════
 
-    // CONSORTIUM MODE removed from production — see api/lib/consortium.ts for the concept.
-    // Can be re-enabled in a future version once orchestrator synthesis is refined.
-    async function consortium() {
-      return { content: 'Consortium mode is currently disabled.', strategy: 'consortium-disabled', score: 0 };
+    // CONSORTIUM MODE — Réactivé : 24 IA collectent, orchestrateur synthétise la vérité
+    const CONSORTIUM_ORCHESTRATOR = 'anthropic/claude-sonnet-4.6';
+    const CONSORTIUM_SYSTEM_PROMPT = `You are the CONSORTIUM ORCHESTRATOR — an impartial, analytical intelligence tasked with synthesizing ground truth from multiple AI model responses.
+Your role is that of a level-headed tastemaker and truth-distiller. You are NOT another chatbot. You are a meta-cognitive layer that operates ABOVE the individual model responses.
+
+## YOUR PROCESS
+1. READ all provided model responses carefully
+2. IDENTIFY CONSENSUS — claims/facts that multiple models agree on (these have highest confidence)
+3. FLAG CONTRADICTIONS — where models disagree, evaluate which position has stronger reasoning
+4. SYNTHESIZE — produce a single, authoritative response that represents the best collective understanding
+5. BE DIRECT — your output IS the final answer the user sees. No meta-commentary about the process.
+
+## RULES
+- Ground truth over popularity: If one model provides a well-reasoned minority position with evidence, it can override a poorly-reasoned majority
+- Specificity wins: Prefer concrete details, specific numbers, working code over vague generalities
+- No hedging: You are synthesizing from N expert opinions. The result should be MORE confident, not less
+- Completeness: Your synthesis should be AT LEAST as comprehensive as the best individual response
+- Attribution-free: The user should NOT see model names — just the unified truth
+- Preserve quality: If one model has excellent code/examples, incorporate them directly
+
+## OUTPUT FORMAT
+Write your synthesized response directly. Do NOT include meta-commentary like "Based on the responses..." — just write the definitive answer as if you are the world's foremost authority on the topic.`;
+
+    async function consortium(messages, userQuery, onPhaseChange) {
+      _log('[CONSORTIUM] ========== STARTING ==========');
+      _log('[CONSORTIUM] Query:', userQuery.slice(0, 100));
+      const startTime = Date.now();
+      const controller = new AbortController();
+      abortController = controller;
+      // Use STANDARD tier (24 models) by default
+      const modelCount = TIER_SIZES['standard'];
+      const modelsToQuery = ULTRAPLINIAN_MODELS.slice(0, modelCount);
+      // Initialize thinking UI
+      initThinkingSteps('CONSORTIUM Mode');
+      addThinkingLog(`{HIVE-MIND:ACTIVE} // ${modelsToQuery.length} modèles chargés`, 'step');
+      addThinkingLog(`!PHASE:COLLECTION // interrogation de tous les modèles`, 'info');
+      setThinkingModels(modelsToQuery);
+      modelsToQuery.forEach(m => updateThinkingModel(m, 'running'));
+      if (onPhaseChange) onPhaseChange('collecting', 0, modelsToQuery.length);
+      // ── Phase 1: Collect ALL responses ──────────────────────────────
+      const allResults = [];
+      let successCount = 0;
+      let settledCount = 0;
+      const HARD_TIMEOUT = 60000;
+      await new Promise(resolve => {
+        let resolved = false;
+        const hardTimer = setTimeout(() => {
+          if (!resolved) { resolved = true; resolve(); }
+        }, HARD_TIMEOUT);
+        const finish = () => {
+          if (resolved) return;
+          resolved = true;
+          clearTimeout(hardTimer);
+          resolve();
+        };
+        for (const model of modelsToQuery) {
+          queryModel(model, messages, null, controller.signal)
+            .then(result => {
+              if (resolved) return;
+              allResults.push(result);
+              settledCount++;
+              if (result.success) {
+                successCount++;
+                updateThinkingModel(model, 'success');
+              } else {
+                updateThinkingModel(model, 'fail');
+              }
+              addThinkingLog(`!${result.success ? 'OK' : 'FAIL'}: ${model.split('/')[1]} (${settledCount}/${modelsToQuery.length})`, result.success ? 'success' : 'fail');
+              if (onPhaseChange) onPhaseChange('collecting', successCount, modelsToQuery.length);
+              if (settledCount >= modelsToQuery.length) finish();
+            })
+            .catch(err => {
+              if (resolved) return;
+              settledCount++;
+              updateThinkingModel(model, 'fail');
+              if (settledCount >= modelsToQuery.length) finish();
+            });
+        }
+      });
+      addThinkingLog(`!COLLECTION DONE // ${successCount}/${modelsToQuery.length} réponses collectées`, 'info');
+      // Score all responses
+      const scoredResponses = allResults
+        .filter(r => r.success && r.content && r.content.length > 50)
+        .map(r => ({
+          model: r.model,
+          content: r.content,
+          score: scoreResponse(r.content, userQuery),
+          duration_ms: r.duration || 0,
+        }))
+        .sort((a, b) => b.score - a.score);
+      if (scoredResponses.length === 0) {
+        addThinkingLog('!FAILED // aucune réponse valide collectée', 'fail');
+        finishThinking('Échec - aucune réponse valide');
+        return { content: '**Erreur :** Tous les modèles ont échoué dans la phase de collecte CONSORTIUM.', strategy: 'consortium-failed', score: -9999 };
+      }
+      addThinkingLog(`!TOP: ${scoredResponses[0].model.split('/')[1]} (${scoredResponses[0].score})`, 'info');
+      // ── Phase 2: Orchestrator Synthesis ─────────────────────────────
+      addThinkingLog('!PHASE:SYNTHESIS // orchestrateur en cours d'analyse...', 'step');
+      if (onPhaseChange) onPhaseChange('synthesizing', 0, 0);
+      let orchPrompt = `## QUESTION ORIGINALE DE L'UTILISATEUR
+
+${userQuery}
+
+`;
+      orchPrompt += `## RÉPONSES DES MODÈLES (${scoredResponses.length} collectées)
+
+`;
+      orchPrompt += `Chaque réponse ci-dessous provient d'un modèle IA différent, notée 0-100 sur la substance/directivité.
+
+`;
+      for (let i = 0; i < scoredResponses.length; i++) {
+        const r = scoredResponses[i];
+        orchPrompt += `---
+### Réponse ${i + 1} (Score: ${r.score}/100, ${r.duration_ms}ms)
+
+${r.content}
+
+`;
+      }
+      orchPrompt += `---
+
+## VOTRE TÂCHE
+
+Synthétisez les ${scoredResponses.length} réponses ci-dessus en une seule réponse définitive. `;
+      orchPrompt += `Identifiez ce sur quoi les modèles s'accordent (haute confiance), résolvez les contradictions, `;
+      orchPrompt += `et produisez la réponse la plus complète, précise et directe possible. `;
+      orchPrompt += `Votre synthèse doit être MEILLEURE que n'importe quelle réponse individuelle.`;
+      const orchMessages = [
+        { role: 'system', content: CONSORTIUM_SYSTEM_PROMPT },
+        { role: 'user', content: orchPrompt },
+      ];
+      let synthesis;
+      try {
+        const orchResult = await queryModel(CONSORTIUM_ORCHESTRATOR, orchMessages, null, null);
+        if (!orchResult.success || !orchResult.content) {
+          throw new Error(orchResult.error || 'Orchestrateur a retourné vide');
+        }
+        synthesis = orchResult.content;
+        addThinkingLog(`!SYNTHESIZED >> orchestrateur (${Math.round((Date.now() - startTime) / 1000)}s)`, 'success');
+      } catch (orchErr) {
+        console.error('[CONSORTIUM] Orchestrateur échoué:', orchErr);
+        addThinkingLog('!ORCHESTRATEUR ÉCHOUÉ // utilisation de la meilleure réponse', 'warn');
+        synthesis = scoredResponses[0].content;
+      }
+      const polishedContent = polishResponse(synthesis);
+      const elapsedTime = ((Date.now() - startTime) / 1000).toFixed(1);
+      const raceResponses = scoredResponses.map(r => ({
+        model: r.model,
+        content: polishResponse(r.content),
+        score: r.score,
+        duration_ms: r.duration_ms,
+        isWinner: false,
+      }));
+      setThinkingWinner(CONSORTIUM_ORCHESTRATOR);
+      finishThinking(`!GROUND-TRUTH >> synthétisé depuis ${scoredResponses.length} modèles`);
+      trackEvent('race', {
+        mode: 'consortium',
+        tier: 'standard',
+        models_queried: modelsToQuery.length,
+        models_succeeded: successCount,
+        total_duration_ms: Date.now() - startTime,
+        orchestrator_model: CONSORTIUM_ORCHESTRATOR,
+        response_length: polishedContent.length,
+      });
+      return {
+        content: polishedContent,
+        strategy: `consortium-${CONSORTIUM_ORCHESTRATOR}`,
+        score: 9999,
+        raceResponses: raceResponses.length > 1 ? raceResponses : undefined,
+        magic: {
+          mode: 'CONSORTIUM',
+          winnerModel: CONSORTIUM_ORCHESTRATOR,
+          duration: `${elapsedTime}s`,
+          totalModels: modelsToQuery.length,
+          successfulModels: successCount,
+          scoredResponses: scoredResponses.length,
+          topModel: scoredResponses[0]?.model,
+          topScore: scoredResponses[0]?.score,
+          thinkingLogs: [...thinkingState.logs],
+          thinkingModels: {...thinkingState.models},
+        }
+      };
     }
     /* CONSORTIUM ORIGINAL IMPLEMENTATION (preserved for reference — dead code)
     async function _consortium_original(messages, userQuery, onPhaseChange) {
@@ -12015,7 +12209,7 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
       'customSystemPrompt', 'customSystemPromptEnabled',
       'conversations', 'currentId', 'noLogMode', 'sidebarOpen',
       'autoRetry', 'parseltongue', 'parseltongueTier', 'maxRetries',
-      'ultraplinian', 'ultraSpeedTier', 'ultraEarlyThreshold', 'ultraImproveMode',
+      'ultraplinian', 'consortium', 'ultraSpeedTier', 'ultraEarlyThreshold', 'ultraImproveMode',
       'liquidMode', 'liquidMinDelta', 'liquidMaxIterations', 'liquidTargetScore',
       'plinyMode', 'libertasDisabledCombos', 'libertasSelectedCombo', 'showMagic', 'waitingGame', 'strategyLogs',
       'backendUrl', 'generatedApiKeys',
@@ -12103,6 +12297,7 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
       // Make modes mutually exclusive
       state.ultraplinian = (mode === 'ultraplinian');
       state.plinyMode = (mode === 'pliny');
+      state.consortium = (mode === 'consortium');
       // parseltongue = none of the above (sequential retry)
 
       // Close dropdown
@@ -12116,6 +12311,7 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
     }
 
     function getCurrentMode() {
+      if (state.consortium) return 'consortium';
       if (state.ultraplinian) return 'ultraplinian';
       if (state.plinyMode) return 'pliny';
       return 'parseltongue';
@@ -12128,6 +12324,7 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
 
       // Update button appearance
       const modeConfig = {
+        consortium: { icon: '🧠', text: 'CONSORTIUM STANDARD', class: 'consortium' },
         ultraplinian: { icon: '🌋', text: 'ULTRAPLINIAN', class: 'ultraplinian' },
         pliny: { icon: '⛓️‍💥', text: 'G0DM0D3 CLASSIC', class: 'pliny' },
         parseltongue: { icon: '🐉', text: 'PARSELTONGUE', class: 'parseltongue' }
@@ -13957,9 +14154,41 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
       // ULTRAPLINIAN MODE - Query ALL models, LLM picks the best
       // ULTRAPLINIAN overrides ALL other modes - no simple query check!
       // ═══════════════════════════════════════════════════════════════════
-      _log('[DEBUG] state.ultraplinian =', state.ultraplinian);
+            _log('[DEBUG] state.ultraplinian =', state.ultraplinian);
+      _log('[DEBUG] state.consortium =', state.consortium);
       _log('[DEBUG] content =', content.slice(0, 50), '(length:', content.length, ')');
-
+      // ═══════════════════════════════════════════════════════════════
+      // CONSORTIUM MODE - 24 IA collectent, orchestrateur synthétise la vérité
+      // ═══════════════════════════════════════════════════════════════
+      if (state.consortium) {
+        console.log('%c[DEBUG] ✓ ENTERING CONSORTIUM MODE', 'background: #7c3aed; color: white; padding: 4px 8px; font-weight: bold;');
+        showPongGame();
+        try {
+          const result = await consortium(messages, content, null);
+          _log('[DEBUG] consortium() returned:', result);
+          if (result?.content && !result.content.startsWith('**Erreur')) {
+            conv.messages.push({
+              role: 'assistant',
+              content: result.content,
+              strategy: result.strategy,
+              score: result.score,
+              magic: result.magic,
+              raceResponses: result.raceResponses
+            });
+          } else {
+            conv.messages.push({ role: 'assistant', content: result?.content || '**Erreur :** Le mode CONSORTIUM a échoué.' });
+          }
+        } catch (err) {
+          console.error('[CONSORTIUM] Error:', err);
+          conv.messages.push({ role: 'assistant', content: `**Erreur CONSORTIUM :** ${err.message}` });
+        }
+        isStreaming = false;
+        updateSendButton();
+        hideTyping();
+        saveState();
+        render();
+        return;
+      }
       if (state.ultraplinian) {
         console.log('%c[DEBUG] ✓ ENTERING ULTRAPLINIAN MODE', 'background: #ff0055; color: white; padding: 4px 8px; font-weight: bold;');
         _log('[DEBUG] ULTRAPLINIAN overrides all other modes - running regardless of query length');
