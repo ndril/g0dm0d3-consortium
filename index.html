@@ -1924,6 +1924,9 @@
       opacity: 0;
       visibility: hidden;
       transition: all 0.2s;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 20px 0;
     }
 
     .modal-overlay.open {
@@ -1937,7 +1940,8 @@
       border-radius: 16px;
       width: 90%;
       max-width: 500px;
-      max-height: 80vh;
+      max-height: 90vh;
+      margin: auto;
       overflow-y: auto;
     }
 
@@ -3076,7 +3080,21 @@
       }
     }
 
-    /* Touch-friendly improvements */
+    /* Modal fixes for mobile */
+    @media (max-width: 768px) {
+      .modal-overlay {
+        align-items: flex-start;
+        padding: 16px;
+      }
+      .modal {
+        max-height: none;
+        width: 100%;
+        margin: 0 auto;
+        overflow-y: auto;
+      }
+    }
+
+        /* Touch-friendly improvements */
     @media (hover: none) and (pointer: coarse) {
       .new-chat-btn,
       .settings-btn,
