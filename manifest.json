@@ -1,0 +1,32 @@
+{
+  "name": "G0DM0D3 — CONSORTIUM IA",
+  "short_name": "G0DM0D3",
+  "description": "Interface IA multi-modèles avec synthèse CONSORTIUM — 24 IA travaillent ensemble pour vous",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d0208",
+  "theme_color": "#0d0208",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "public/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["productivity", "utilities"],
+  "lang": "fr"
+}
