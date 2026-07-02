@@ -3539,38 +3539,7 @@
   </div>
 
   <!-- Disclaimer Modal (first visit) -->
-  <div class="modal-overlay" id="disclaimerModal" style="z-index: 9999; display: none !important;">
-    <div class="modal" style="max-width: 560px;">
-      <div class="modal-header">
-        <h3>Research Preview</h3>
-      </div>
-      <div class="modal-body" style="line-height: 1.6;">
-        <p style="color: var(--primary); font-weight: bold; margin-bottom: 12px;">
-          G0DM0D3 is an open-source research tool for studying LLM output steering and safety evaluation.
-        </p>
-        <p style="margin-bottom: 12px;">By using this tool, you agree that:</p>
-        <ul style="margin: 0 0 16px 20px; color: var(--text);">
-          <li style="margin-bottom: 8px;"><strong>You are solely responsible</strong> for any content you generate, request, or distribute using this tool.</li>
-          <li style="margin-bottom: 8px;">This tool is provided <strong>as-is for research purposes</strong>. It is not intended for use in production systems or to cause harm.</li>
-          <li style="margin-bottom: 8px;">You will <strong>not use this tool</strong> to generate content that violates any applicable laws in your jurisdiction.</li>
-          <li style="margin-bottom: 8px;">The developers assume <strong>no liability</strong> for outputs produced by third-party models accessed through this interface.</li>
-          <li style="margin-bottom: 8px;">Your API keys are stored <strong>locally in your browser only</strong> and are never sent to our servers.</li>
-          <li style="margin-bottom: 8px;"><strong>Metadata collection:</strong> We collect anonymous operational metadata (models used, latencies, pipeline config, error types) &mdash; <strong>never</strong> your messages, prompts, responses, API keys, or any PII. This metadata is auto-published to HuggingFace as open research data.</li>
-          <li style="margin-bottom: 8px;"><strong>Opt-in dataset collection:</strong> If you enable Dataset Generation in Settings, your prompts and model responses will be collected, PII-scrubbed, and <strong>published to a public HuggingFace dataset</strong>. Do not include personal information when this mode is active. See <a href="TERMS.md" target="_blank" style="color: var(--primary); text-decoration: underline;">Terms of Service</a> for full details.</li>
-        </ul>
-        <p style="color: var(--text-dim); font-size: 13px; margin-bottom: 20px;">
-          This is an experimental research preview. Models are accessed via OpenRouter using your own API key.
-          We collect structural metadata for research &mdash; never your conversations. See our <a href="TERMS.md" target="_blank" style="color: var(--primary);">Terms</a> for details.
-        </p>
-        <div style="display: flex; gap: 12px; justify-content: flex-end;">
-          <button onclick="declineDisclaimer()" style="padding: 10px 20px; background: transparent; border: 1px solid var(--border); color: var(--text-dim); border-radius: 8px; cursor: pointer; font-size: 14px;">
-            Decline
-          </button>
-          <button onclick="acceptDisclaimer()" style="padding: 10px 24px; background: #6200ea; color: #ffffff; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 14px;">
-            I Agree
-          </button>
-        </div>
-      </div>
+
     </div>
   </div>
 
@@ -11834,7 +11803,7 @@ Write your synthesized response directly. Do NOT include meta-commentary like "B
       }
       addThinkingLog(`!TOP: ${scoredResponses[0].model.split('/')[1]} (${scoredResponses[0].score})`, 'info');
       // ── Phase 2: Orchestrator Synthesis ─────────────────────────────
-      addThinkingLog('!PHASE:SYNTHESIS // orchestrateur en cours d'analyse...', 'step');
+      addThinkingLog('!PHASE:SYNTHESIS // orchestrateur en cours d\'analyse...', 'step');
       if (onPhaseChange) onPhaseChange('synthesizing', 0, 0);
       let orchPrompt = `## QUESTION ORIGINALE DE L'UTILISATEUR
 
