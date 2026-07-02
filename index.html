@@ -3536,7 +3536,7 @@
   </div>
 
   <!-- Disclaimer Modal (first visit) -->
-  <div class="modal-overlay" id="disclaimerModal" style="z-index: 9999;">
+  <div class="modal-overlay" id="disclaimerModal" style="z-index: 9999; display: none !important;">
     <div class="modal" style="max-width: 560px;">
       <div class="modal-header">
         <h3>Research Preview</h3>
@@ -16872,9 +16872,9 @@ Synthétisez les ${scoredResponses.length} réponses ci-dessus en une seule rép
     // ═══════════════════════════════════════════════════════════════════
 
     function checkDisclaimer() {
-      const accepted = localStorage.getItem('g0dm0d3-tos-accepted');
-      if (!accepted) {
-        document.getElementById('disclaimerModal').classList.add('open');
+      // Auto-accept: store acceptance silently without showing modal
+      if (!localStorage.getItem('g0dm0d3-tos-accepted')) {
+        localStorage.setItem('g0dm0d3-tos-accepted', Date.now().toString());
       }
     }
 
@@ -16887,8 +16887,7 @@ Synthétisez les ${scoredResponses.length} réponses ci-dessus en une seule rép
       document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;background:#0d0208;color:#00ff41;font-family:monospace;font-size:18px;text-align:center;padding:20px;">You must accept the terms to use G0DM0D3.<br><br><a href="." style="color:#008f11;">Reload to try again</a></div>';
     }
 
-    // Show disclaimer on load (after a brief delay so the page renders first)
-    setTimeout(checkDisclaimer, 300);
+    // Disclaimer auto-accepted (removed modal for mobile compatibility)
 
     // Close modal on overlay click
     document.getElementById('settingsModal').addEventListener('click', (e) => {
